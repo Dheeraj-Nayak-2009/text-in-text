@@ -7,12 +7,12 @@
 
 <style>
 :root {
-    --bg: #f7f7f8;
-    --card: #ffffff;
-    --border: #e4e4e7;
-    --text: #18181b;
-    --muted: #71717a;
-    --accent: #2563eb;
+    --bg: #0b0b0d;
+    --card: #121215;
+    --border: #27272a;
+    --text: #e4e4e7;
+    --muted: #9ca3af;
+    --accent: #3b82f6;
 }
 
 * {
@@ -32,31 +32,60 @@ body {
 
 .app {
     width: 100%;
-    max-width: 780px;
+    max-width: 760px;
 }
 
 .header {
-    margin-bottom: 28px;
+    margin-bottom: 24px;
 }
 
 .header h1 {
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 600;
     margin: 0 0 6px;
 }
 
 .header p {
     color: var(--muted);
-    margin: 0;
     font-size: 14px;
+    margin: 0;
 }
 
+/* Mode switch */
+.mode-switch {
+    display: inline-flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 16px;
+}
+
+.mode-switch button {
+    padding: 8px 18px;
+    font-size: 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.mode-switch button.active {
+    background: var(--accent);
+    color: #fff;
+}
+
+.mode-switch button:not(.active):hover {
+    background: #1c1c20;
+}
+
+/* Cards */
 .card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 18px;
-    margin-bottom: 18px;
+    margin-top: 20px;
 }
 
 label {
@@ -68,7 +97,7 @@ label {
 
 textarea {
     width: 100%;
-    min-height: 110px;
+    min-height: 120px;
     resize: vertical;
     border-radius: 8px;
     border: 1px solid var(--border);
@@ -76,6 +105,8 @@ textarea {
     font-size: 14px;
     line-height: 1.5;
     font-family: inherit;
+    background: #0f0f12;
+    color: var(--text);
 }
 
 textarea:focus {
@@ -84,40 +115,32 @@ textarea:focus {
 }
 
 .actions {
-    display: flex;
-    gap: 10px;
     margin-top: 12px;
-}
-
-button {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: #fff;
-    padding: 9px 14px;
-    border-radius: 8px;
-    font-size: 14px;
-    cursor: pointer;
 }
 
 button.primary {
     background: var(--accent);
-    border-color: var(--accent);
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 14px;
     color: white;
-}
-
-button:hover {
-    background: #f4f4f5;
+    cursor: pointer;
 }
 
 button.primary:hover {
-    background: #1d4ed8;
+    background: #2563eb;
+}
+
+.hidden {
+    display: none;
 }
 
 .footer {
     text-align: center;
     font-size: 12px;
     color: var(--muted);
-    margin-top: 20px;
+    margin-top: 24px;
 }
 </style>
 </head>
@@ -125,39 +148,46 @@ button.primary:hover {
 
 <div class="app">
     <div class="header">
-        <h1>Hidden Text Encoder</h1>
-        <p>Hide secret messages inside normal text using zero-width characters.</p>
+        <h1>Hidden Text</h1>
+        <p>Invisible zero-width steganography</p>
+
+        <div class="mode-switch">
+            <button id="decodeTab" class="active" onclick="switchMode('decode')">Decode</button>
+            <button id="encodeTab" onclick="switchMode('encode')">Encode</button>
+        </div>
     </div>
 
-    <div class="card">
+    <!-- DECODE PANEL (DEFAULT) -->
+    <div id="decodePanel" class="card">
+        <label>Encoded Text</label>
+        <textarea id="decodeInput" placeholder="Paste text with hidden message"></textarea>
+
+        <div class="actions">
+            <button class="primary" onclick="decode()">Decode</button>
+        </div>
+
+        <label style="margin-top:14px;">Decoded Message</label>
+        <textarea id="decodedText" placeholder="Hidden message appears here"></textarea>
+    </div>
+
+    <!-- ENCODE PANEL -->
+    <div id="encodePanel" class="card hidden">
         <label>Visible Text</label>
-        <textarea id="coverText" placeholder="This text will look completely normal..."></textarea>
-    </div>
+        <textarea id="coverText" placeholder="This text will look normal"></textarea>
 
-    <div class="card">
-        <label>Secret Message</label>
-        <textarea id="secretText" placeholder="This message will be hidden"></textarea>
+        <label style="margin-top:14px;">Secret Message</label>
+        <textarea id="secretText" placeholder="Message to hide"></textarea>
+
         <div class="actions">
             <button class="primary" onclick="encode()">Encode</button>
         </div>
-    </div>
 
-    <div class="card">
-        <label>Encoded Output</label>
-        <textarea id="encodedText" placeholder="Looks identical to the visible text"></textarea>
-    </div>
-
-    <div class="card">
-        <label>Decode From Text</label>
-        <textarea id="decodeInput" placeholder="Paste encoded text here"></textarea>
-        <div class="actions">
-            <button onclick="decode()">Decode</button>
-        </div>
-        <textarea id="decodedText" placeholder="Decoded secret message"></textarea>
+        <label style="margin-top:14px;">Encoded Output</label>
+        <textarea id="encodedText" placeholder="Looks identical to visible text"></textarea>
     </div>
 
     <div class="footer">
-        Zero-width steganography • Offline • No tracking
+        Offline • Minimal • No tracking
     </div>
 </div>
 
@@ -165,6 +195,14 @@ button.primary:hover {
 const ZW_SPACE = '\u200B';    // 0
 const ZW_NONJOIN = '\u200C'; // 1
 const ZW_JOIN = '\u200D';    // end marker
+
+function switchMode(mode) {
+    document.getElementById('decodePanel').classList.toggle('hidden', mode !== 'decode');
+    document.getElementById('encodePanel').classList.toggle('hidden', mode !== 'encode');
+
+    document.getElementById('decodeTab').classList.toggle('active', mode === 'decode');
+    document.getElementById('encodeTab').classList.toggle('active', mode === 'encode');
+}
 
 function textToBinary(text) {
     return [...text]
@@ -186,7 +224,6 @@ function binaryToText(binary) {
 function encode() {
     const cover = document.getElementById('coverText').value;
     const secret = document.getElementById('secretText').value;
-
     if (!cover || !secret) return;
 
     const binary = textToBinary(secret);

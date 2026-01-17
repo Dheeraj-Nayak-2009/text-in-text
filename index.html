@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zero Width Text Encoder</title>
+<style>
+body {
+    background: #0b0b0f;
+    color: #e6e6eb;
+    font-family: system-ui, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    width: 90%;
+    max-width: 800px;
+    background: #12121a;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 0 40px rgba(0,255,255,0.08);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #66f2ff;
+}
+
+textarea {
+    width: 100%;
+    height: 120px;
+    background: #0d0d14;
+    color: #fff;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 10px;
+    resize: vertical;
+}
+
+button {
+    margin-top: 12px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #00ffe1, #0077ff);
+    border: none;
+    border-radius: 8px;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.section {
+    margin-bottom: 25px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Zero Width Encoder / Decoder</h1>
+
+    <div class="section">
+        <h3>Visible Text</h3>
+        <textarea id="coverText" placeholder="Normal visible text..."></textarea>
+    </div>
+
+    <div class="section">
+        <h3>Secret Message</h3>
+        <textarea id="secretText" placeholder="Hidden message..."></textarea>
+        <button onclick="encode()">Encode</button>
+    </div>
+
+    <div class="section">
+        <h3>Encoded Output (looks normal)</h3>
+        <textarea id="encodedText"></textarea>
+    </div>
+
+    <div class="section">
+        <h3>Decode Hidden Message</h3>
+        <textarea id="decodeInput" placeholder="Paste encoded text here..."></textarea>
+        <button onclick="decode()">Decode</button>
+        <textarea id="decodedText" placeholder="Decoded secret message"></textarea>
+    </div>
+</div>
+
+<script>
+const ZW_SPACE = '\u200B';   // 0
+const ZW_NONJOIN = '\u200C';// 1
+const ZW_JOIN = '\u200D';   // end marker
+
+function textToBinary(text) {
+    return [...text].map(c =>
+        c.charCodeAt(0).toString(2).padStart(8, '0')
+    ).join('');
+}
+
+function binaryToText(binary) {
+    let result = '';
+    for (let i = 0; i < binary.length; i += 8) {
+        const byte = binary.slice(i, i + 8);
+        if (byte.length === 8) {
+            result += String.fromCharCode(parseInt(byte, 2));
+        }
+    }
+    return result;
+}
+
+function encode() {
+    const cover = document.getElementById('coverText').value;
+    const secret = document.getElementById('secretText').value;
+
+    if (!cover || !secret) {
+        alert("Both visible and secret text are required");
+        return;
+    }
+
+    const binary = textToBinary(secret);
+    let hidden = '';
+
+    for (const bit of binary) {
+        hidden += bit === '0' ? ZW_SPACE : ZW_NONJOIN;
+    }
+
+    hidden += ZW_JOIN; // end marker
+
+    document.getElementById('encodedText').value = cover + hidden;
+}
+
+function decode() {
+    const input = document.getElementById('decodeInput').value;
+
+    let binary = '';
+    for (const ch of input) {
+        if (ch === ZW_SPACE) binary += '0';
+        if (ch === ZW_NONJOIN) binary += '1';
+        if (ch === ZW_JOIN) break;
+    }
+
+    document.getElementById('decodedText').value = binaryToText(binary);
+}
+</script>
+
+</body>
+</html>
